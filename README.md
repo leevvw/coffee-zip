@@ -58,3 +58,52 @@ coffee.zip은 현재 위치를 기준으로 반경 2km 이내의 카페를 검�
 ## 실행 방법
 
 프로젝트 골격 구성 후 추가 예정
+
+## 로컬 개발 환경
+
+### 요구사항
+
+- Node.js 22 이상
+- npm 10 이상
+- Python 3.14 이상
+
+### 프론트엔드 실행
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+프론트엔드는 기본적으로 `http://localhost:5173`에서 실행됩니다.
+
+### 백엔드 실행
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+fastapi dev app/main.py
+```
+
+백엔드는 기본적으로 `http://127.0.0.1:8000`에서 실행됩니다.
+
+- 헬스체크: `GET http://127.0.0.1:8000/health`
+- API 문서: `http://127.0.0.1:8000/docs`
+
+서버 종료 후 가상환경을 비활성화합니다.
+
+```bash
+deactivate
+```
+
+### 환경변수 관리
+
+실제 API 키는 각 애플리케이션의 `.env` 파일에 저장하며 Git에 커밋하지 않습니다.
+
+- `frontend/.env.example`: 브라우저에서 사용할 공개 설정 예시
+- `backend/.env.example`: 서버에서 사용할 비밀 키 이름 예시
