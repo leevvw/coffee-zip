@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>coffee.zip Phase 4 PC 와이어프레임</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #d8d8d8; color: #222; font-family: Arial, "Noto Sans KR", sans-serif; }
+    .document-header { width: 1440px; margin: 0 auto; padding: 32px 0 20px; }
+    .document-header h1 { margin: 0 0 8px; font-size: 28px; }
+    .document-header p { margin: 0; color: #555; }
+    .screen-section { width: 1440px; margin: 0 auto 56px; }
+    .screen-title { margin: 0 0 10px; font-size: 20px; }
+    .screen-note { margin: 0 0 14px; color: #555; font-size: 14px; }
+    .frame { width: 1440px; height: 900px; overflow: hidden; border: 2px solid #222; background: #f8f8f8; }
+    .header { height: 72px; display: flex; align-items: center; gap: 28px; padding: 0 28px; border-bottom: 2px solid #555; background: #fff; }
+    .brand { width: 342px; font-size: 25px; font-weight: 700; letter-spacing: -1px; }
+    .location { flex: 1; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+    .location strong { font-size: 16px; }
+    .workspace { height: calc(100% - 72px); display: flex; }
+    .panel { width: 400px; flex: 0 0 400px; border-right: 2px solid #555; background: #fff; overflow: hidden; }
+    .panel-scroll { height: 100%; overflow: hidden; padding: 24px; }
+    .map { position: relative; flex: 1; overflow: hidden; background-color: #eee; background-image: linear-gradient(#d2d2d2 1px, transparent 1px), linear-gradient(90deg, #d2d2d2 1px, transparent 1px); background-size: 64px 64px; }
+    .map::after { content: "네이버 Dynamic Map 영역"; position: absolute; right: 24px; bottom: 20px; color: #666; font-size: 13px; }
+    h2, h3, p { margin-top: 0; }
+    h2 { margin-bottom: 10px; font-size: 24px; }
+    h3 { margin-bottom: 10px; font-size: 17px; }
+    .muted { color: #666; }
+    .small { font-size: 13px; line-height: 1.5; }
+    .button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 16px; border: 2px solid #333; background: #ddd; color: #222; font-weight: 700; text-decoration: none; }
+    .button.primary { background: #555; color: #fff; }
+    .button.full { width: 100%; }
+    .button + .button { margin-left: 8px; }
+    .field { width: 100%; height: 44px; padding: 0 12px; border: 2px solid #777; background: #fff; color: #777; line-height: 40px; }
+    .label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+    .divider { height: 1px; margin: 20px 0; background: #bbb; }
+    .card { margin-bottom: 12px; padding: 15px; border: 2px solid #999; background: #fff; }
+    .card.selected { border: 3px solid #222; background: #eee; }
+    .card p { margin-bottom: 6px; }
+    .tag { display: inline-block; margin-right: 5px; padding: 3px 7px; border: 1px solid #777; background: #eee; font-size: 12px; }
+    .source { font-size: 12px; color: #666; }
+    .search-row { display: flex; gap: 8px; }
+    .search-row .field { flex: 1; }
+    .search-row .button { flex: 0 0 auto; }
+    .map-toolbar { position: absolute; z-index: 2; top: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+    .map-chip { padding: 10px 16px; border: 2px solid #444; background: #fff; font-weight: 700; }
+    .marker { position: absolute; z-index: 1; width: 38px; height: 38px; border: 3px solid #222; border-radius: 50% 50% 50% 0; background: #fff; text-align: center; line-height: 31px; font-weight: 700; transform: rotate(-45deg); }
+    .marker span { display: block; transform: rotate(45deg); }
+    .marker.active { background: #444; color: #fff; }
+    .m1 { left: 28%; top: 34%; } .m2 { left: 53%; top: 48%; } .m3 { left: 70%; top: 27%; } .m4 { left: 43%; top: 68%; }
+    .current { position: absolute; left: 48%; top: 42%; width: 18px; height: 18px; border: 4px solid #fff; border-radius: 50%; background: #222; box-shadow: 0 0 0 2px #222; }
+    .center-card { width: 520px; margin: 150px auto 0; padding: 36px; border: 2px solid #444; background: #fff; }
+    .center-card.wide { width: 660px; }
+    .choice { display: block; margin: 10px 0; padding: 13px; border: 2px solid #999; background: #fafafa; }
+    .choice.checked { border-color: #222; background: #ddd; }
+    .choice-box { display: inline-block; width: 16px; height: 16px; margin-right: 9px; border: 2px solid #444; vertical-align: -3px; }
+    .choice.checked .choice-box { background: #444; box-shadow: inset 0 0 0 3px #ddd; }
+    .panel-header { margin: -24px -24px 18px; padding: 18px 24px; border-bottom: 1px solid #aaa; }
+    .back { display: inline-block; margin-bottom: 14px; font-weight: 700; }
+    .rank { display: inline-flex; width: 28px; height: 28px; margin-right: 8px; align-items: center; justify-content: center; border: 2px solid #333; border-radius: 50%; font-weight: 700; }
+    .notice { margin: 14px 0; padding: 12px; border: 2px dashed #777; background: #eee; font-size: 13px; line-height: 1.5; }
+    .state { margin-top: 235px; padding: 28px 18px; text-align: center; }
+    .state-icon { width: 64px; height: 64px; margin: 0 auto 18px; border: 3px solid #555; border-radius: 50%; font-size: 34px; line-height: 57px; }
+    .skeleton { height: 94px; margin-bottom: 12px; border: 2px solid #bbb; background: repeating-linear-gradient(135deg, #eee, #eee 12px, #ddd 12px, #ddd 24px); }
+    .loading-map { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(238,238,238,.78); }
+    .loading-box { padding: 20px 30px; border: 2px solid #555; background: #fff; font-weight: 700; }
+    .detail-row { margin: 14px 0; padding-bottom: 12px; border-bottom: 1px solid #bbb; }
+    .link-box { display: block; margin-top: 10px; padding: 12px; border: 2px solid #555; color: #222; text-decoration: none; }
+    .footer-note { margin-top: 18px; font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <header class="document-header">
+    <h1>coffee.zip Phase 4 PC 저해상도 와이어프레임</h1>
+    <p>기준 1440×900 · 최소 검증 폭 1280px · 회색조 구조 문서 · 실제 디자인 및 구현 아님</p>
+  </header>
+
+  <section class="screen-section">
+    <h2 class="screen-title">01. 랜딩 및 위치 설정</h2>
+    <p class="screen-note">사용자는 현재 위치 허용 또는 주소·지역명 직접 입력 중 하나를 선택한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><strong>내 주변 카페 찾기</strong></div></div>
+      <div class="workspace">
+        <main style="width:100%; padding-top:1px; background:#eee;">
+          <div class="center-card wide">
+            <h2>지금 어디에서 카페를 찾으시나요?</h2>
+            <p class="muted">현재 위치 또는 입력한 지역을 중심으로 반경 2km 이내 카페를 찾습니다.</p>
+            <div class="divider"></div>
+            <button class="button primary full" type="button">현재 위치 사용하기</button>
+            <p class="small muted" style="margin:10px 0 20px;">브라우저 위치 권한이 필요하며 정확한 위치는 영구 저장하지 않습니다.</p>
+            <label class="label">주소·지역명으로 찾기</label>
+            <div class="search-row"><div class="field">예: 성수동, 서울숲, 강남역</div><button class="button" type="button">검색</button></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">02. 위치 권한 거부와 수동 위치 검색</h2>
+    <p class="screen-note">권한 재시도와 수동 검색을 함께 제공하고, 복수 후보는 사용자가 선택한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><strong>위치를 설정해 주세요</strong></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll">
+          <h2>위치를 확인할 수 없어요</h2>
+          <p class="muted">위치 권한이 거부되었습니다. 브라우저 설정을 확인하거나 지역을 직접 입력해 주세요.</p>
+          <button class="button" type="button">현재 위치 다시 시도</button>
+          <div class="divider"></div>
+          <label class="label">주소·지역명</label>
+          <div class="search-row"><div class="field">성수동</div><button class="button primary" type="button">검색</button></div>
+          <h3 style="margin-top:24px;">검색 후보</h3>
+          <div class="card selected"><strong>서울특별시 성동구 성수동</strong><p class="small muted">행정동 후보</p></div>
+          <div class="card"><strong>서울특별시 성동구 성수동1가</strong><p class="small muted">주소 후보</p></div>
+        </div></aside>
+        <div class="map"><div class="state"><div class="state-icon">⌖</div><h2>검색 위치를 선택해 주세요</h2><p class="muted">선택한 위치를 중심으로 지도가 표시됩니다.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">03. 기본 지도·카페 목록</h2>
+    <p class="screen-note">거리순 기본 탐색이며 목록과 네이버 지도 마커의 선택 상태를 동기화한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>서울숲 인근</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll">
+          <div class="panel-header"><h2>주변 카페 24곳</h2><p class="small muted">반경 2km · 거리순 · 카카오 Local 제공</p></div>
+          <button class="button primary full" type="button">내 취향으로 추천받기</button>
+          <div class="divider"></div>
+          <div class="card selected"><strong>카페 A</strong><p>120m · 카페</p><p class="small muted">서울 성동구 예시로 1</p><span class="source">카카오 Local 제공</span></div>
+          <div class="card"><strong>카페 B</strong><p>280m · 카페</p><p class="small muted">서울 성동구 예시로 2</p><span class="source">카카오 Local 제공</span></div>
+          <div class="card"><strong>카페 C</strong><p>450m · 베이커리 카페</p><p class="small muted">서울 성동구 예시로 3</p><span class="source">카카오 Local 제공</span></div>
+          <div class="card"><strong>카페 D</strong><p>710m · 카페</p><p class="small muted">서울 성동구 예시로 4</p><span class="source">카카오 Local 제공</span></div>
+        </div></aside>
+        <div class="map"><div class="map-toolbar"><div class="map-chip">이 지역 검색</div></div><div class="current"></div><div class="marker m1 active"><span>A</span></div><div class="marker m2"><span>B</span></div><div class="marker m3"><span>C</span></div><div class="marker m4"><span>D</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">04. 선호도 입력</h2>
+    <p class="screen-note">지도는 유지하고 왼쪽 패널에서 선호를 입력하며, 현재 탭 세션에만 유지한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>서울숲 인근</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll">
+          <span class="back">← 카페 목록</span><h2>내 취향으로 추천받기</h2><p class="small muted">선택 정보는 현재 탭 세션 동안만 유지됩니다.</p>
+          <div class="divider"></div>
+          <h3>선호 항목 예시</h3>
+          <label class="choice checked"><span class="choice-box"></span>가까운 거리 우선</label>
+          <label class="choice"><span class="choice-box"></span>검증된 보강 정보가 있는 곳</label>
+          <label class="choice"><span class="choice-box"></span>특정 카테고리 우선</label>
+          <div class="notice">분위기·좌석·콘센트·조용함·디저트 품질은 데이터 확보와 검증 전에는 선택지나 추천 근거로 사용하지 않습니다.</div>
+          <button class="button primary full" type="button">추천 결과 보기</button>
+        </div></aside>
+        <div class="map"><div class="current"></div><div class="marker m1"><span>A</span></div><div class="marker m2"><span>B</span></div><div class="marker m3"><span>C</span></div><div class="marker m4"><span>D</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">05. 추천 결과</h2>
+    <p class="screen-note">숫자 점수 없이 추천 순서와 검증 가능한 짧은 근거만 표시한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>서울숲 인근</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll">
+          <div class="panel-header"><h2>내 취향 추천</h2><p class="small muted">추천 순서 · 점수 비공개</p></div>
+          <div class="notice">현재 검증된 보강 정보가 없어 거리 중심으로 추천했습니다.</div>
+          <button class="button full" type="button">선호도 수정</button>
+          <div class="divider"></div>
+          <div class="card selected"><p><span class="rank">1</span><strong>카페 A</strong></p><p class="small">현재 위치에서 120m로 가장 가깝습니다.</p><span class="source">근거: 카카오 Local 거리 정보</span></div>
+          <div class="card"><p><span class="rank">2</span><strong>카페 B</strong></p><p class="small">현재 위치에서 280m 떨어져 있습니다.</p><span class="source">근거: 카카오 Local 거리 정보</span></div>
+          <div class="card"><p><span class="rank">3</span><strong>카페 C</strong></p><p class="small">현재 위치에서 450m 떨어져 있습니다.</p><span class="source">근거: 카카오 Local 거리 정보</span></div>
+        </div></aside>
+        <div class="map"><div class="map-toolbar"><div class="map-chip">이 지역 검색</div></div><div class="current"></div><div class="marker m1 active"><span>1</span></div><div class="marker m2"><span>2</span></div><div class="marker m3"><span>3</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">06. 카페 상세</h2>
+    <p class="screen-note">지도는 유지하고 왼쪽 패널만 상세로 바뀌며, 뒤로 가면 이전 목록과 스크롤을 복원한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>서울숲 인근</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll">
+          <span class="back">← 이전 목록으로</span><h2>카페 A</h2><p class="muted">카페 · 120m</p>
+          <div class="detail-row"><h3>기본 정보</h3><p>서울 성동구 예시로 1</p><span class="source">카카오 Local 제공</span></div>
+          <div class="detail-row"><h3>네이버 장소 정보</h3><p class="small">상세를 열 때 지연 요청 · 매칭 성공 상태 예시</p><span class="source">네이버 제공</span></div>
+          <a class="link-box" href="#">카카오맵에서 보기 ↗<br><span class="source">카카오 제공 · 새 탭</span></a>
+          <a class="link-box" href="#">네이버에서 보기 ↗<br><span class="source">네이버 제공 · 매칭 성공 시에만 · 새 탭</span></a>
+          <div class="notice">리뷰와 평점은 직접 수집하지 않습니다. 공개 블로그 언급은 별도 출처로 구분합니다.</div>
+        </div></aside>
+        <div class="map"><div class="current"></div><div class="marker m1 active"><span>A</span></div><div class="marker m2"><span>B</span></div><div class="marker m3"><span>C</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">07. 검색 로딩 상태</h2>
+    <p class="screen-note">별도 화면으로 전환하지 않고 지도와 목록 셸 안에서 로딩을 표현한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>확인 중...</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll"><h2>주변 카페를 찾는 중</h2><p class="muted">선택한 위치의 반경 2km를 검색하고 있습니다.</p><div class="divider"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></aside>
+        <div class="map"><div class="loading-map"><div class="loading-box">지도와 카페 위치를 준비하는 중...</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">08. 결과 없음 상태</h2>
+    <p class="screen-note">왼쪽 패널에서 결과 없음과 다음 행동을 안내하고 지도 셸을 유지한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>검색한 지역</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll"><div class="state"><div class="state-icon">0</div><h2>주변 카페가 없어요</h2><p class="muted">반경 2km 안에서 검색 결과를 찾지 못했습니다.</p><button class="button primary" type="button">위치 변경</button><button class="button" type="button">다시 시도</button></div></div></aside>
+        <div class="map"><div class="map-toolbar"><div class="map-chip">이 지역 검색</div></div><div class="current"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-section">
+    <h2 class="screen-title">09. API 오류 상태</h2>
+    <p class="screen-note">안전한 오류 안내와 재시도 방법을 왼쪽 패널에 표시한다.</p>
+    <div class="frame">
+      <div class="header"><div class="brand">coffee.zip</div><div class="location"><span>현재 위치</span><strong>서울숲 인근</strong><button class="button" type="button">위치 변경</button></div></div>
+      <div class="workspace">
+        <aside class="panel"><div class="panel-scroll"><div class="state"><div class="state-icon">!</div><h2>카페 정보를 불러오지 못했어요</h2><p class="muted">잠시 후 다시 시도하거나 다른 위치를 검색해 주세요.</p><button class="button primary" type="button">다시 시도</button><button class="button" type="button">위치 변경</button><p class="footer-note">비밀키, 내부 응답, 개인 위치는 오류 메시지에 표시하지 않습니다.</p></div></div></aside>
+        <div class="map"><div class="state"><div class="state-icon">!</div><h2>지도 데이터 대기 중</h2><p class="muted">검색을 다시 시도하면 결과를 표시합니다.</p></div></div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
