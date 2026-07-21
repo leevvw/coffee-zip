@@ -1,68 +1,123 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { AppHeader } from './components/AppHeader'
+import { MapPlaceholder } from './components/MapPlaceholder'
+import { PreviewControls } from './components/PreviewControls'
+import { DetailPanel } from './components/panels/DetailPanel'
+import { ListPanel } from './components/panels/ListPanel'
+import { PreferencesPanel } from './components/panels/PreferencesPanel'
+import { RecommendationsPanel } from './components/panels/RecommendationsPanel'
+import { StatusPanel } from './components/panels/StatusPanel'
+import { previewCafes } from './data/previewData'
 import { checkApiHealth } from './services/api'
-
-type ConnectionStatus = 'checking' | 'connected' | 'disconnected'
-
-const statusLabel: Record<ConnectionStatus, string> = {
-  checking: '백엔드 연결 확인 중',
-  connected: '백엔드 연결 완료',
-  disconnected: '백엔드 연결 실패',
-}
-
-const statusStyle: Record<ConnectionStatus, string> = {
-  checking: 'bg-stone-800 text-stone-300',
-  connected: 'bg-emerald-400 text-stone-950',
-  disconnected: 'bg-red-400 text-stone-950',
-}
+import type { ConnectionStatus, PanelMode } from './types'
 
 function App() {
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>('checking')
+  const [panelMode, setPanelMode] = useState<PanelMode>('list')
+  const [previousMode, setPreviousMode] = useState<PanelMode>('list')
+  const [selectedCafeId, setSelectedCafeId] = useState(previewCafes[0].id)
+  const panelScrollRef = useRef<HTMLDivElement>(null)
+  const savedScrollTopRef = useRef(0)
 
   useEffect(() => {
     const controller = new AbortController()
 
     void checkApiHealth(controller.signal)
-      .then(() => {
-        setConnectionStatus('connected')
-      })
+      .then(() => setConnectionStatus('connected'))
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return
-        }
-
+        if (error instanceof DOMException && error.name === 'AbortError') return
         setConnectionStatus('disconnected')
       })
 
-    return () => {
-      controller.abort()
-    }
+    return () => controller.abort()
   }, [])
 
+  const selectedCafe =
+    previewCafes.find((cafe) => cafe.id === selectedCafeId) ?? previewCafes[0]
+
+  const changePanel = (mode: PanelMode) => {
+    if (mode !== 'detail') savedScrollTopRef.current = 0
+    setPanelMode(mode)
+    requestAnimationFrame(() => panelScrollRef.current?.scrollTo({ top: 0 }))
+  }
+
+  const openDetail = (cafeId: string) => {
+    savedScrollTopRef.current = panelScrollRef.current?.scrollTop ?? 0
+    setSelectedCafeId(cafeId)
+    setPreviousMode(panelMode === 'recommendations' ? 'recommendations' : 'list')
+    setPanelMode('detail')
+    requestAnimationFrame(() => panelScrollRef.current?.scrollTo({ top: 0 }))
+  }
+
+  const closeDetail = () => {
+    setPanelMode(previousMode)
+    requestAnimationFrame(() =>
+      panelScrollRef.current?.scrollTo({ top: savedScrollTopRef.current }),
+    )
+  }
+
   return (
-    <main className="grid min-h-screen place-items-center bg-stone-950 px-6 text-stone-100">
-      <section className="max-w-xl text-center">
-        <p className="mb-3 text-sm font-semibold tracking-[0.3em] text-amber-400">
-          COFFEE.ZIP
-        </p>
+    <div className="flex h-dvh min-h-[720px] min-w-[1280px] flex-col overflow-hidden bg-stone-100 text-stone-900">
+      <AppHeader connectionStatus={connectionStatus} />
 
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          내 취향에 맞는 카페를 찾아보세요
-        </h1>
-
-        <p className="mt-5 text-lg leading-8 text-stone-400">
-          현재 위치에서 2km 이내의 카페를 탐색하고 목적과 취향에 맞게
-          추천합니다.
-        </p>
-
-        <div
-          className={`mt-8 inline-flex rounded-full px-5 py-2 text-sm font-semibold ${statusStyle[connectionStatus]}`}
+      <main className="flex min-h-0 flex-1 overflow-hidden">
+        <aside
+          aria-label="카페 탐색 패널"
+          className="flex w-[400px] shrink-0 flex-col border-r border-stone-300 bg-white"
         >
-          {statusLabel[connectionStatus]}
-        </div>
-      </section>
-    </main>
+          <PreviewControls currentMode={panelMode} onModeChange={changePanel} />
+
+          <div
+            ref={panelScrollRef}
+            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+            data-testid="panel-scroll"
+          >
+            {panelMode === 'list' && (
+              <ListPanel
+                cafes={previewCafes}
+                selectedCafeId={selectedCafeId}
+                onCafeSelect={openDetail}
+                onRecommend={() => changePanel('preferences')}
+              />
+            )}
+            {panelMode === 'preferences' && (
+              <PreferencesPanel
+                onBack={() => changePanel('list')}
+                onSubmit={() => changePanel('recommendations')}
+              />
+            )}
+            {panelMode === 'recommendations' && (
+              <RecommendationsPanel
+                cafes={previewCafes}
+                selectedCafeId={selectedCafeId}
+                onCafeSelect={openDetail}
+                onEdit={() => changePanel('preferences')}
+                onShowAll={() => changePanel('list')}
+              />
+            )}
+            {panelMode === 'detail' && (
+              <DetailPanel cafe={selectedCafe} onBack={closeDetail} />
+            )}
+            {panelMode === 'loading' && <StatusPanel mode="loading" />}
+            {panelMode === 'empty' && (
+              <StatusPanel mode="empty" onRetry={() => changePanel('list')} />
+            )}
+            {panelMode === 'error' && (
+              <StatusPanel mode="error" onRetry={() => changePanel('list')} />
+            )}
+          </div>
+        </aside>
+
+        <MapPlaceholder
+          cafes={previewCafes}
+          selectedCafeId={selectedCafeId}
+          isLoading={panelMode === 'loading'}
+          onCafeSelect={openDetail}
+        />
+      </main>
+    </div>
   )
 }
 
